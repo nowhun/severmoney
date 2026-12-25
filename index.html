@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>직업별 수입 비교</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);--soft:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#e2e2e2,#363636);--zone:light-dark(#eef2ff,#22252e);--head:light-dark(#1240e0,#17338f);
+--FISH:light-dark(#257de0,#338ced);--COOK:light-dark(#f47230,#e76624);--MINE:light-dark(#00b894,#00a888);--FARM:light-dark(#f2a600,#d28e05);--FIGHT:light-dark(#ee7fac,#e24d8b);--DUNGEON:light-dark(#6a4ce2,#9887ef);--EXTRA:light-dark(#008a17,#0aac23);--LEFT:light-dark(#8a8a8a,#8f8f8f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-x:clip}
+header,main{padding-inline:max(5vw,16px)}
+header{background:var(--head);color:#fff;padding-block:26px 24px}
+main>*{max-width:1240px;margin-inline:auto}header>*{max-width:1240px;margin-inline:auto}
+h1{font-size:clamp(28px,4.4vw,44px);line-height:1.15;margin:0 auto 8px;font-weight:700;text-wrap:balance}
+h2{font-size:22px;line-height:1.3;margin:0 0 4px}h3{font-size:17px;margin:0}
+p{margin:0;max-width:70ch}header p{margin-inline:auto;max-width:1240px;color:#dfe6ff}
+.note{color:var(--soft);font-size:14px}
+section{padding-block:30px;border-top:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding-block:16px;align-items:center}
+button,select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--FISH);outline-offset:2px}
+fieldset{border:0;margin:0 0 16px;padding:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}legend{font-weight:600;padding:0;margin-bottom:6px}
+.pick{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:6px;cursor:pointer}.pick:has(input:not(:checked)){color:var(--soft)}.pick input{width:18px;height:18px;margin:0;accent-color:var(--FISH)}.pick i{width:11px;height:11px;border-radius:3px;background:var(--c)}
+.warn{background:#ffe08a;color:#3b2c00;padding:10px 14px;border-radius:6px;margin-top:16px;font-weight:600}
+.checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-bottom:28px}
+.checks div{background:var(--zone);padding:16px 18px;border-radius:6px}
+.checks b{display:block;font-size:32px;line-height:1.2}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 0 16px;font-size:14px}
+.key span::before,.dot::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--c);margin-inline-end:6px}
+.row{display:grid;grid-template-columns:minmax(96px,170px) minmax(0,1fr);gap:14px;align-items:center;padding-block:7px}
+.who{line-height:1.3;overflow-wrap:anywhere}.who small{display:block;color:var(--soft);font-size:13px}
+.plot{position:relative;display:flex;align-items:center;gap:8px;height:30px}
+.stack{display:flex;gap:2px;height:22px}
+.seg{height:100%;background:var(--c);min-width:2px}.seg:last-child{border-radius:0 4px 4px 0}
+.avg{position:absolute;inset-block:0;border-left:1.5px dashed var(--soft);pointer-events:none}
+.val{position:relative;z-index:1;background:var(--bg);padding-inline:2px;font-weight:600;white-space:nowrap;font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:26px 34px;margin-top:20px}
+.act{display:grid;grid-template-columns:82px minmax(0,1fr);gap:10px;align-items:center;font-size:15px;padding-block:3px}
+.act .plot{height:24px}.act .stack{height:16px}.own{font-weight:700}
+.act .thin{color:var(--soft);font-weight:400;font-size:13px}
+.verdict{margin:2px 0 8px;font-size:14px}
+svg{display:block;width:100%;height:220px;margin-top:14px}svg text{fill:var(--soft);font-size:13px}
+.scroll{overflow-x:auto;margin-top:14px}table{border-collapse:collapse;width:100%;min-width:760px;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 11px;border-radius:6px;font-size:14px;line-height:1.45;white-space:pre-line;max-width:260px}
+#tip[hidden],[hidden]{display:none}
+ul{margin:10px 0 0;padding-inline-start:20px;max-width:75ch}li{margin-block:4px}
+@media(max-width:640px){.checks{grid-template-columns:1fr}.row{grid-template-columns:88px minmax(0,1fr);gap:10px}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">직업별 수입 비교</h1>
+  <p id="sub"></p>
+</header>
+<main>
+  <p id="mark" class="warn" hidden>예시 자료예요. 실제 유저의 수입이 아니에요.</p>
+  <div id="empty" hidden>
+    <section style="border:0"><h2>아직 쌓인 기록이 없어요</h2>
+    <p>서버가 새 버전으로 돌기 시작하면 수입이 쌓여요. 기록을 새로 올리면 여기에 그래프가 나와요.</p>
+    <p style="margin-top:14px"><button id="demo">예시로 화면 보기</button></p></section>
+  </div>
+  <div id="body">
+    <div class="bar" role="group" aria-label="기간">
+      <button data-d="0">전체</button><button data-d="1">마지막 하루</button><button data-d="3">3일</button><button data-d="7">7일</button>
+      <label class="note" for="from">직접 고르기</label><select id="from"></select><span>~</span><select id="to" aria-label="끝나는 날"></select>
+    </div>
+    <fieldset id="pick"><legend>무엇을 넣어서 볼까요?</legend></fieldset>
+    <div class="checks" id="checks"></div>
+    <section>
+      <h2>모두 비슷하게 벌고 있나요?</h2>
+      <p class="note">활동한 시간 1시간에 번 GY. 막대 색은 그 돈이 나온 활동, 회색은 아직 안 판 물건의 값, 점선은 평균이에요.</p>
+      <div style="margin-top:14px" id="total"></div>
+    </section>
+    <section>
+      <h2>직업에 맞는 활동이 가장 잘 벌리나요?</h2>
+      <p class="note">활동마다 그 활동을 한 시간 1시간에 번 GY. 굵은 글씨가 그 직업의 활동이고, 회색은 안 판 물건이에요. 10분이 안 되는 활동은 비교하지 않아요.</p>
+      <div class="cards" id="jobs"></div>
+    </section>
+    <section>
+      <h2>차이가 줄고 있나요?</h2>
+      <p class="note">날마다 가장 많이 번 사람이 가장 적게 번 사람의 몇 배인지예요. 1배에 가까울수록 공평해요.</p>
+      <div id="trend"></div>
+    </section>
+    <section>
+      <h2>자세한 숫자</h2>
+      <p class="note">괄호 안은 그 활동을 한 시간이에요. 농사는 씨앗과 비료 값을 뺀 돈이에요. +와 -는 안 판 물건 값이 늘고 준 만큼이에요. 위의 체크와 상관없이 다 보여요.</p>
+      <div class="scroll"><table id="table"></table></div>
+    </section>
+    <section>
+      <h2>계산 방법</h2>
+      <ul>
+        <li>활동 시간은 서버가 5초마다 재요. 마지막 행동에서 1분이 지나면 그 활동을 멈춘 것으로 보고, 이동과 대화, 자리 비움은 비교에서 빼요.</li>
+        <li>작물이 자라는 시간은 세지 않아요. 심고 돌보고 거두는 시간만 세서, 농사는 시간당 수입이 높게 나올 수 있어요.</li>
+        <li>요리 시간은 가마솥을 만지며 요리한 시간이에요. 재료를 얻는 시간은 농사와 낚시에 들어가요.</li>
+        <li>안 판 물건은 상점에 팔면 받을 값이고, 가방과 집 상자에 있는 것을 세요. 기록하기 전부터 있던 물건은 빼서, 모아 둔 것을 팔면 그만큼 마이너스로 맞춰요. 장비를 만들거나 먹어서 쓴 것은 번 것으로 남겨요.</li>
+        <li>안 판 물건은 처음 얻은 사람의 수입이에요. 바닥에 던져서 건네주면 받은 사람의 것이 돼요.</li>
+        <li>요리를 팔면 재료 값은 농사와 낚시로, 그보다 더 번 돈만 요리로 적어요.</li>
+        <li>돈은 물건을 판 날에 적혀요. 안 판 물건을 빼고 보면, 모아 두었다가 한꺼번에 판 날만 높아 보여요.</li>
+        <li>던전에서 주운 전리품도 호탕에게 팔면 전투 수입이에요. 던전 수입은 상자와 던전 안에서 받은 사냥 보수예요.</li>
+        <li>주식, 접속 보상, 나무 같은 기타 판매는 처음에는 빼 두었고, 체크하면 돈만 더해져요 (들인 시간은 안 재요). 관리자가 준 돈과 유저끼리 보낸 돈은 적지 않아요.</li>
+      </ul>
+    </section>
+  </div>
+</main>
+<div id="tip" hidden></div>
+<script src="data.js"></script>
+<script>
+{
+const ACT={FISH:'낚시',COOK:'요리',MINE:'채굴',FARM:'농사',FIGHT:'전투',DUNGEON:'던전'},EXTRA={OTHER:'기타 판매',REWARD:'보상',STOCK:'주식'},KEYS=Object.keys(ACT),ALL=[...KEYS,...Object.keys(EXTRA)];
+const on=new Set([...KEYS,'LEFT']);   // 체크한 것
+const JOB={farmer:'농부',miner:'광부',fisher:'어부',warrior:'전사',none:'직업 없음'};
+const OWN={farmer:['FARM','COOK'],miner:['MINE'],fisher:['FISH'],warrior:['FIGHT','DUNGEON'],none:[]};
+const ENOUGH=600,$=i=>document.getElementById(i);
+const esc=s=>String(s??'?').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const n=v=>Math.round(v).toLocaleString('ko-KR');
+const time=s=>s<60?'0분':s<3600?Math.floor(s/60)+'분':Math.floor(s/3600)+'시간 '+Math.floor(s%3600/60)+'분';
+const day=d=>+d.slice(5,7)+'월 '+ +d.slice(8)+'일';
+let data=window.INCOME;
+
+/** 고른 날들을 사람과 직업마다 더해요 */
+function sum(days){
+  const m=new Map();
+  for(const d of days)for(const r of data.days[d]||[]){
+    const k=r.name+'|'+r.job;let x=m.get(k);
+    if(!x)m.set(k,x={name:r.name,job:r.job,gy:{},sec:{},left:{}});
+    for(const a in r.gy||{})x.gy[a]=(x.gy[a]||0)+r.gy[a];
+    for(const a in r.cost||{})x.gy[a]=(x.gy[a]||0)-r.cost[a];
+    for(const a in r.sec||{})x.sec[a]=(x.sec[a]||0)+r.sec[a];
+    for(const a in r.left||{})x.left[a]=(x.left[a]||0)+r.left[a];
+  }
+  for(const x of m.values()){
+    const use=ALL.filter(a=>on.has(a));x.acts=KEYS.filter(a=>on.has(a));x.unsold=on.has('LEFT')?use.reduce((s,a)=>s+(x.left[a]||0),0):0;
+    x.val=a=>(x.gy[a]||0)+(on.has('LEFT')?x.left[a]||0:0);x.extra=use.filter(a=>a in EXTRA).reduce((s,a)=>s+(x.gy[a]||0),0);
+    x.money=use.reduce((s,a)=>s+x.val(a),0);x.time=x.acts.reduce((s,a)=>s+(x.sec[a]||0),0);
+    x.parts=[...x.acts.map(a=>[a,ACT[a],x.gy[a]||0]),['EXTRA','기타·보상·주식',x.extra],['LEFT','아직 안 판 물건',x.unsold]].filter(p=>p[2]>0);x.full=x.parts.reduce((s,p)=>s+p[2],0);
+    x.rate=x.time>=ENOUGH?x.money/x.time*3600:null;
+    x.per={};for(const a of x.acts)if((x.sec[a]||0)>=ENOUGH)x.per[a]=x.val(a)/x.sec[a]*3600;
+    const own=OWN[x.job]||[],mine=own.filter(a=>a in x.per),rest=Object.keys(x.per).filter(a=>!own.includes(a));
+    x.ok=!own.length||!mine.length||!rest.length?null:Math.max(...mine.map(a=>x.per[a]))>=Math.max(...rest.map(a=>x.per[a]));
+  }
+  return[...m.values()].sort((a,b)=>(b.rate??-1)-(a.rate??-1));
+}
+function gap(rows){const v=rows.filter(r=>r.rate!=null).map(r=>r.rate);return v.length<2||Math.min(...v)<=0?null:Math.max(...v)/Math.min(...v)}
+const grade=g=>g==null?'비교할 기록이 모자라요':g<=1.5?'✓ 비슷해요 (1.5배까지)':g<=2.5?'△ 조금 벌어졌어요':'✕ 많이 벌어졌어요';
+
+function draw(){
+  const all=Object.keys(data.days).sort(),days=all.filter(d=>d>=$('from').value&&d<=$('to').value),rows=sum(days);
+  const good=rows.filter(r=>r.rate!=null),avg=good.length?good.reduce((s,r)=>s+r.rate,0)/good.length:0,g=gap(rows),judged=rows.filter(r=>r.ok!=null);
+  $('title').textContent=g==null?'비교하기에는 기록이 아직 모자라요':g<=1.5?'모두 비슷하게 벌고 있어요':`${good[0].name}의 시간당 수입이 ${good.at(-1).name}의 ${g.toFixed(1)}배예요`;
+  $('sub').textContent=(days.length?day(days[0])+(days.length>1?' ~ '+day(days.at(-1)):''):'')+' 기록 · '+new Date(data.saved).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})+'까지 반영';
+  $('checks').innerHTML=[['유저 사이의 차이',g==null?'-':g.toFixed(1)+'배',grade(g)],['평균 시간당 수입',good.length?n(avg)+' GY':'-',good.length+'명의 평균'],
+    ['자기 직업 활동이 1위',judged.length?judged.filter(r=>r.ok).length+' / '+judged.length+'명':'-',judged.length?(judged.every(r=>r.ok)?'✓ 직업마다 장점이 살아 있어요':'△ 다른 활동이 더 벌리는 유저: '+judged.filter(r=>!r.ok).map(r=>esc(r.name)).join(', ')):'비교할 기록이 모자라요']]
+    .map(c=>`<div>${c[0]}<b>${c[1]}</b><span class="note">${c[2]}</span></div>`).join('');
+  const top=Math.max(1,...good.map(r=>r.full/r.time*3600)),W=78;
+  $('total').innerHTML=rows.map(r=>`<div class="row"><div class="who">${esc(r.name)}<small>${esc(JOB[r.job]||r.job)} · ${time(r.time)}</small></div>`+(r.rate==null?'<span class="note">활동한 시간이 10분이 안 돼요</span></div>':
+    `<div class="plot"><div class="stack" style="width:${r.full/r.time*3600/top*W}%">`+r.parts.map(([a,name,v])=>`<i class="seg" style="--c:var(--${a});flex:${v}" data-t="${esc(r.name)} · ${name}\n${n(v)} GY${a in ACT?' ('+time(r.sec[a]||0)+')':''}\n시간당 수입 중 ${n(v/r.time*3600)} GY"></i>`).join('')+`</div><span class="val">${n(r.rate)}</span><i class="avg" style="left:${avg/top*W}%"></i></div></div>`)).join('')+(good.length?`<p class="note">점선: 평균 ${n(avg)} GY</p>`:'');
+  const best=Math.max(1,...rows.flatMap(r=>Object.values(r.per)));
+  $('jobs').innerHTML=rows.map(r=>`<div><h3>${esc(r.name)} · ${esc(JOB[r.job]||r.job)}</h3><p class="verdict">${r.ok==null?'– 비교할 기록이 모자라요':r.ok?'✓ 직업 활동이 가장 잘 벌려요':'△ 다른 활동이 더 잘 벌려요'}</p>`+
+    r.acts.filter(a=>r.sec[a]||r.val(a)).sort((a,b)=>(r.per[b]??-1)-(r.per[a]??-1)).map(a=>`<div class="act${(OWN[r.job]||[]).includes(a)?' own':''}"><span>${ACT[a]}</span>`+(a in r.per?
+    `<div class="plot"><div class="stack" style="width:${Math.max(0,r.per[a])/best*72}%">${[[a,Math.max(0,r.gy[a]||0)],['LEFT',r.val(a)>(r.gy[a]||0)?r.left[a]:0]].filter(q=>q[1]>0).map(q=>`<i class="seg" style="--c:var(--${q[0]});flex:${q[1]}" data-t="${esc(r.name)} · ${ACT[a]}\n판 돈 ${n(r.gy[a]||0)} GY, 안 판 물건 ${n(on.has('LEFT')?r.left[a]||0:0)} GY\n${time(r.sec[a])} 동안, 시간당 ${n(r.per[a])} GY"></i>`).join('')}</div><span class="val">${n(r.per[a])}</span></div>`:`<span class="thin">${n(r.val(a))} GY · ${time(r.sec[a]||0)} (시간 부족)</span>`)+'</div>').join('')+'</div>').join('');
+  const X=EXTRA,un=(r,a)=>Math.abs(r.left[a]||0)<.5?'':` <span class="note">${r.left[a]>0?'+':'-'}${n(Math.abs(r.left[a]))}</span>`;
+  $('table').innerHTML='<thead><tr><th>유저</th><th>직업</th><th>활동 시간</th>'+[...Object.values(ACT),...Object.values(X)].map(t=>`<th>${t}</th>`).join('')+'<th>체크한 수입</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(JOB[r.job]||r.job)}</td><td>${time(r.time)}</td>`+KEYS.map(a=>`<td>${n(r.gy[a]||0)}${un(r,a)} <span class="note">(${time(r.sec[a]||0)})</span></td>`).join('')+Object.keys(X).map(a=>`<td>${n(r.gy[a]||0)}${un(r,a)}</td>`).join('')+`<td><b>${n(r.money)}</b></td></tr>`).join('')+'</tbody>';
+  for(const b of document.querySelectorAll('[data-d]')){const k=+b.dataset.d;b.setAttribute('aria-pressed',$('to').value===all.at(-1)&&$('from').value===(k?all[Math.max(0,all.length-k)]:all[0])&&(!k||k<all.length))}
+  trend(days);
+}
+function trend(days){
+  const p=days.map(d=>({d,g:gap(sum([d]))})).filter(x=>x.g!=null),box=$('trend');
+  if(p.length<2){box.innerHTML='<p class="note" style="margin-top:12px">이틀 넘게 두 사람 이상의 기록이 쌓이면 선으로 이어서 보여 줘요.</p>';return}
+  const w=box.clientWidth,h=220,L=46,R=60,T=16,B=30,max=Math.max(2,Math.ceil(Math.max(...p.map(x=>x.g)))),x=i=>L+(w-L-R)*i/(p.length-1),y=v=>T+(h-T-B)*(1-(v-1)/(max-1));
+  const step=Math.ceil((max-1)/4),ticks=[];for(let v=1;v<=max;v+=step)ticks.push(v);const each=Math.ceil(p.length*74/(w-L-R));
+  box.innerHTML=`<svg role="img" aria-label="날마다 유저 사이의 수입 차이">`+ticks.map(v=>`<line x1="${L}" x2="${w-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v}배</text>`).join('')+
+    `<line x1="${L}" x2="${w-R}" y1="${y(1.5)}" y2="${y(1.5)}" stroke="var(--soft)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${w-R+6}" y="${y(1.5)+4}">목표 1.5</text>`+
+    `<polyline fill="none" stroke="var(--FISH)" stroke-width="2" stroke-linejoin="round" points="${p.map((q,i)=>x(i)+','+y(q.g)).join(' ')}"/>`+
+    p.map((q,i)=>`<circle cx="${x(i)}" cy="${y(q.g)}" r="5" fill="var(--FISH)" stroke="var(--bg)" stroke-width="2"/><circle cx="${x(i)}" cy="${y(q.g)}" r="16" fill="transparent" data-t="${day(q.d)}\n${q.g.toFixed(1)}배"/>`+(i%each?'':`<text x="${x(i)}" y="${h-8}" text-anchor="middle">${day(q.d)}</text>`)).join('')+'</svg>';
+}
+const box=[...KEYS.map(a=>[a,ACT[a],a]),['LEFT','아직 안 판 물건','LEFT'],...Object.keys(EXTRA).map(a=>[a,EXTRA[a],'EXTRA'])];
+$('pick').insertAdjacentHTML('beforeend',box.map(([id,name,c])=>`<label class="pick"><input type="checkbox" id="on-${id}"><i style="--c:var(--${c})"></i>${name}</label>`).join('')+'<button type="button" id="everything">전체로 보기</button><button type="button" id="basic">활동만 보기</button>');
+function choose(ids){on.clear();ids.forEach(a=>on.add(a));box.forEach(([id])=>$('on-'+id).checked=on.has(id));if(data?.days)draw()}
+$('pick').onchange=()=>choose(box.map(q=>q[0]).filter(id=>$('on-'+id).checked));
+$('everything').onclick=()=>choose(box.map(q=>q[0]));$('basic').onclick=()=>choose(KEYS);
+function start(){
+  const all=Object.keys(data?.days||{}).sort(),has=all.length>0;
+  $('empty').hidden=has;$('body').hidden=!has;$('mark').hidden=!data?.sample;
+  if(!has){$('sub').textContent='활동마다 번 돈과 들인 시간을 비교하는 곳이에요.';return}
+  for(const id of['from','to'])$(id).innerHTML=all.map(d=>`<option value="${esc(d)}">${esc(day(d))}</option>`).join('');
+  $('from').value=all[0];$('to').value=all.at(-1);
+  choose([...on]);
+}
+/** 화면을 미리 보는 가짜 자료 */
+function demo(){
+  const who=[['유저 가','farmer',{FARM:[9500,1.1],COOK:[7000,.5],MINE:[8800,.4]}],['유저 나','miner',{MINE:[11800,1.6],FIGHT:[5200,.3]}],['유저 다','fisher',{FISH:[14600,1.4],DUNGEON:[9000,.3]}],['유저 라','warrior',{FIGHT:[6400,1.3],DUNGEON:[9800,.5],MINE:[12500,.6]}]],days={};
+  for(let d=1;d<=6;d++)days['2026-01-0'+d]=who.map((w,k)=>{const r={name:w[0],job:w[1],gy:{REWARD:500},cost:{},left:{},sec:{OTHER:1500}};for(const a in w[2]){const[g,h]=w[2][a],s=Math.round(h*3600*(.7+((d*7+k*3)%5)/8)),drift=1+(k-1.5)*(6-d)*.06;r.sec[a]=s;r.gy[a]=Math.round(g*s/3600*drift*(d%2?.7:1.1));r.left[a]=Math.round(g*s/3600*drift)-r.gy[a]+(d===6?900:0)}if(r.gy.FARM)r.cost.FARM=900;return r});
+  data={sample:true,since:0,saved:Date.UTC(2026,0,6,12),days};start();
+}
+$('demo').onclick=demo;$('from').onchange=()=>{if($('to').value<$('from').value)$('to').value=$('from').value;draw()};$('to').onchange=()=>{if($('to').value<$('from').value)$('from').value=$('to').value;draw()};
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const all=Object.keys(data.days).sort(),k=+b.dataset.d;$('to').value=all.at(-1);$('from').value=k?all[Math.max(0,all.length-k)]:all[0];draw()});
+const tip=$('tip');addEventListener('pointermove',e=>{const t=e.target.closest?.('[data-t]');tip.hidden=!t;if(t){tip.textContent=t.dataset.t;tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,e.clientX+14))+'px';tip.style.top=Math.max(8,e.clientY-tip.offsetHeight-12)+'px'}});
+let wide=innerWidth;addEventListener('resize',()=>{if(innerWidth!==wide&&!$('body').hidden){wide=innerWidth;draw()}});
+start();if(location.hash==='#sample')demo();
+}
+</script>
+</body>
+</html>
