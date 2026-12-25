@@ -95,6 +95,7 @@ ul{margin:10px 0 0;padding-inline-start:20px;max-width:75ch}li{margin-block:4px}
       <h2>계산 방법</h2>
       <ul>
         <li>활동 시간은 서버가 5초마다 재요. 마지막 행동에서 1분이 지나면 그 활동을 멈춘 것으로 보고, 이동과 대화, 자리 비움은 비교에서 빼요.</li>
+        <li>땅속(높이 50 아래)에서 곡괭이를 들거나 캐면, 안 캐고 걸어 다니는 시간도 위로 올라올 때까지 채굴로 세요. 그 안에서 몬스터와 싸우면 채굴과 전투 시간이 함께 가고, 전체 활동 시간에는 한 번만 더해요.</li>
         <li>작물이 자라는 시간은 세지 않아요. 심고 돌보고 거두는 시간만 세서, 농사는 시간당 수입이 높게 나올 수 있어요.</li>
         <li>요리 시간은 가마솥을 만지며 요리한 시간이에요. 재료를 얻는 시간은 농사와 낚시에 들어가요.</li>
         <li>안 판 물건은 상점에 팔면 받을 값이고, 가방과 집 상자에 있는 것을 세요. 기록하기 전부터 있던 물건은 빼서, 모아 둔 것을 팔면 그만큼 마이너스로 맞춰요. 장비를 만들거나 먹어서 쓴 것은 번 것으로 남겨요.</li>
@@ -127,7 +128,8 @@ function sum(days){
   const m=new Map();
   for(const d of days)for(const r of data.days[d]||[]){
     const k=r.name+'|'+r.job;let x=m.get(k);
-    if(!x)m.set(k,x={name:r.name,job:r.job,gy:{},sec:{},left:{}});
+    if(!x)m.set(k,x={name:r.name,job:r.job,gy:{},sec:{},left:{},both:0});
+    x.both+=r.both||0;
     for(const a in r.gy||{})x.gy[a]=(x.gy[a]||0)+r.gy[a];
     for(const a in r.cost||{})x.gy[a]=(x.gy[a]||0)-r.cost[a];
     for(const a in r.sec||{})x.sec[a]=(x.sec[a]||0)+r.sec[a];
@@ -136,7 +138,7 @@ function sum(days){
   for(const x of m.values()){
     const use=ALL.filter(a=>on.has(a));x.acts=KEYS.filter(a=>on.has(a));x.unsold=on.has('LEFT')?use.reduce((s,a)=>s+(x.left[a]||0),0):0;
     x.val=a=>(x.gy[a]||0)+(on.has('LEFT')?x.left[a]||0:0);x.extra=use.filter(a=>a in EXTRA).reduce((s,a)=>s+(x.gy[a]||0),0);
-    x.money=use.reduce((s,a)=>s+x.val(a),0);x.time=x.acts.reduce((s,a)=>s+(x.sec[a]||0),0);
+    x.money=use.reduce((s,a)=>s+x.val(a),0);x.time=x.acts.reduce((s,a)=>s+(x.sec[a]||0),0)-(on.has('MINE')&&on.has('FIGHT')?x.both:0);
     x.parts=[...x.acts.map(a=>[a,ACT[a],x.gy[a]||0]),['EXTRA','기타·보상·주식',x.extra],['LEFT','아직 안 판 물건',x.unsold]].filter(p=>p[2]>0);x.full=x.parts.reduce((s,p)=>s+p[2],0);
     x.rate=x.time>=ENOUGH?x.money/x.time*3600:null;
     x.per={};for(const a of x.acts)if((x.sec[a]||0)>=ENOUGH)x.per[a]=x.val(a)/x.sec[a]*3600;
