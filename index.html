@@ -133,7 +133,7 @@ dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr
   </section>
   <section class="trend"><div class="in">
     <h2>유저 사이의 차이가 줄고 있나요? <small style="font-size:15px;font-weight:700;color:var(--soft)">날마다 수익 상위 5명 기준</small></h2>
-    <p class="help">날마다 가장 많이 번 사람이 가장 적게 번 사람의 몇 배인지예요. 초록 구역에 들어오면 비슷하게 버는 거예요.</p>
+    <p class="help">사람마다 활동별 시간당 수입의 평균을 내고, 가장 높은 사람이 가장 낮은 사람의 몇 배인지 날마다 보여줘요. 30분이 안 되는 활동은 그 시간만큼 작게 반영해요. 초록 구역에 들어오면 비슷하게 버는 거예요.</p>
     <div id="trend"></div>
   </div></section>
   <section class="in">
@@ -158,7 +158,7 @@ dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr
 {
 const ACT={FISH:'낚시',COOK:'요리',MINE:'채굴',FARM:'농사',FIGHT:'전투',DUNGEON:'던전'},EXTRA={OTHER:'기타 판매',REWARD:'보상',STOCK:'주식'},KEYS=Object.keys(ACT),ALL=[...KEYS,...Object.keys(EXTRA)];
 const JOB={farmer:'농부',miner:'광부',fisher:'어부',warrior:'전사',none:'직업 없음'},OWN={farmer:['FARM','COOK'],miner:['MINE'],fisher:['FISH'],warrior:['FIGHT','DUNGEON'],none:[]};
-const on=new Set([...KEYS,'LEFT']),ENOUGH=600,$=i=>document.getElementById(i);
+const on=new Set([...KEYS,'LEFT']),ENOUGH=600,FULL=1800,$=i=>document.getElementById(i);
 const esc=s=>String(s??'?').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),n=v=>Math.round(v).toLocaleString('ko-KR');
 const time=s=>s<60?'0분':s<3600?Math.floor(s/60)+'분':Math.floor(s/3600)+'시간'+(s%3600<60?'':' '+Math.floor(s%3600/60)+'분');
 const day=d=>+d.slice(5,7)+'월 '+ +d.slice(8)+'일';
@@ -222,6 +222,9 @@ function sum(days){
     x.parts=[...x.acts.map(a=>[a,ACT[a],cut(a,x.gy[a]||0)]),['EXTRA','기타, 보상, 주식',use.filter(a=>a in EXTRA).reduce((s,a)=>s+(x.gy[a]||0),0)],['LEFT','아직 안 판 물건',bag?use.reduce((s,a)=>s+cut(a,x.left[a]||0),0):0]].filter(p=>p[2]>0);
     x.full=x.parts.reduce((s,p)=>s+p[2],0);
     x.lift=x.money>0&&x.raw>x.money?Math.round((x.raw/x.money-1)*100):0;
+    // 평균 효율: 30분 이상 한 활동은 1개, 더 짧으면 시간만큼만 세요
+    let effsum=0,count=0;for(const a of x.acts){const t=x.sec[a]||0;if(!t)continue;const w=Math.min(1,t/FULL);effsum+=w*x.val(a)/t*3600;count+=w}
+    x.score=x.rate!=null&&count?effsum/count:null;
     x.per={};for(const a of x.acts)if((x.sec[a]||0)>=ENOUGH)x.per[a]=x.val(a)/x.sec[a]*3600;
     const top=l=>l.filter(a=>a in x.per).sort((a,b)=>x.per[b]-x.per[a])[0],own=OWN[x.job]||[];
     x.mine=top(own);x.rival=top(KEYS.filter(a=>!own.includes(a)));x.ok=!x.mine||!x.rival?null:x.per[x.mine]>=x.per[x.rival];
@@ -230,7 +233,7 @@ function sum(days){
 }
 // 열심히 하는 정도가 달라서, 배수 비교는 많이 번 다섯 명끼리만 해요 (시간당 수입 순)
 const top5=rows=>rows.filter(r=>r.rate!=null).sort((a,b)=>b.money-a.money).slice(0,5).sort((a,b)=>b.rate-a.rate);
-function gap(rows){const v=top5(rows).map(r=>r.rate);return v.length<2||Math.min(...v)<=0?null:Math.max(...v)/Math.min(...v)}
+function gap(rows,key='rate'){const v=top5(rows).map(r=>r[key]).filter(x=>x!=null);return v.length<2||Math.min(...v)<=0?null:Math.max(...v)/Math.min(...v)}
 
 // ── 그리기 ──
 function draw(){
@@ -270,7 +273,7 @@ function acts(rows){
   $('acts').innerHTML=list.map(x=>`<div class="act"><h3>${ACT[x.a]}</h3><div class="bar"><i style="width:${Math.max(0,x.rate??0)/max*100}%;background-image:url(${TEX[x.a]})"></i></div><p><b>${x.rate==null?'기록 부족':n(x.rate)+' GY'}</b><small>${x.who}명, ${time(x.sec)}</small></p></div>`).join('');
 }
 function trend(days){
-  const p=days.map(d=>({d,g:gap(sum([d]))})).filter(x=>x.g!=null),box=$('trend');
+  const p=days.map(d=>({d,g:gap(sum([d]),'score')})).filter(x=>x.g!=null),box=$('trend');
   if(p.length<2){box.innerHTML='<p style="margin-top:18px;font-weight:700">이틀 치 기록이 모이면 여기에 선이 그려져요.</p>';return}
   const w=box.clientWidth,h=260,L=48,R=20,T=14,B=34,max=Math.max(2,Math.ceil(Math.max(...p.map(x=>x.g)))),x=i=>L+16+(w-L-R-32)*i/(p.length-1),y=v=>T+(h-T-B)*(1-(v-1)/(max-1)),step=Math.ceil((max-1)/4),ticks=[],each=Math.ceil(p.length*78/(w-L-R)),z=p.at(-1);
   for(let v=1;v<=max;v+=step)ticks.push(v);
