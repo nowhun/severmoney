@@ -133,7 +133,7 @@ dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr
   </section>
   <section class="trend"><div class="in">
     <h2>유저 사이의 차이가 줄고 있나요? <small style="font-size:15px;font-weight:700;color:var(--soft)">날마다 수익 상위 5명 기준</small></h2>
-    <p class="help">사람마다 활동별 시간당 수입의 평균을 낸 뒤, 다섯 명이 중앙값에서 평균 몇 % 떨어져 있는지 날마다 보여줘요. 30분이 안 되는 활동은 그 시간만큼 작게 반영해요. 0%에 가까울수록 비슷하게 버는 것이고, 20% 안쪽의 초록 구역이 목표예요.</p>
+    <p class="help">사람마다 활동별 시간당 수입의 평균을 낸 뒤, 다섯 명이 중앙값에서 평균 몇 % 떨어져 있는지 날마다 보여줘요. 30분이 안 되는 활동은 그 시간만큼 작게 반영하고, 그날 수익이 없는 활동은 빼요. 0%에 가까울수록 비슷하게 버는 것이고, 20% 안쪽의 초록 구역이 목표예요.</p>
     <div id="trend"></div>
   </div></section>
   <section class="in">
@@ -222,8 +222,8 @@ function sum(days){
     x.parts=[...x.acts.map(a=>[a,ACT[a],cut(a,x.gy[a]||0)]),['EXTRA','기타, 보상, 주식',use.filter(a=>a in EXTRA).reduce((s,a)=>s+(x.gy[a]||0),0)],['LEFT','아직 안 판 물건',bag?use.reduce((s,a)=>s+cut(a,x.left[a]||0),0):0]].filter(p=>p[2]>0);
     x.full=x.parts.reduce((s,p)=>s+p[2],0);
     x.lift=x.money>0&&x.raw>x.money?Math.round((x.raw/x.money-1)*100):0;
-    // 평균 효율: 30분 이상 한 활동은 1개, 더 짧으면 시간만큼만 세요
-    let effsum=0,count=0;for(const a of x.acts){const t=x.sec[a]||0;if(!t)continue;const w=Math.min(1,t/FULL);effsum+=w*x.val(a)/t*3600;count+=w}
+    // 평균 효율: 30분 이상 한 활동은 1개, 더 짧으면 시간만큼만 세요. 수익이 없는 활동은 빼요
+    let effsum=0,count=0;for(const a of x.acts){const t=x.sec[a]||0,v=x.val(a);if(!t||v<=0)continue;const w=Math.min(1,t/FULL);effsum+=w*v/t*3600;count+=w}
     x.score=x.rate!=null&&count?effsum/count:null;
     x.per={};for(const a of x.acts)if((x.sec[a]||0)>=ENOUGH)x.per[a]=x.val(a)/x.sec[a]*3600;
     const top=l=>l.filter(a=>a in x.per).sort((a,b)=>x.per[b]-x.per[a])[0],own=OWN[x.job]||[];
