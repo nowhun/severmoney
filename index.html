@@ -145,7 +145,7 @@ dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr
       <div><dt>채굴과 동굴 전투</dt><dd>땅속(높이 50 아래)에서 곡괭이를 들거나 캐면, 안 캐고 걸어도 위로 올라올 때까지 채굴로 세요. 그 안에서 싸우면 채굴과 전투 시간이 함께 가고, 전체 시간에는 한 번만 더해요.</dd></div>
       <div><dt>농사</dt><dd>처음에는 심고 돌보고 거두는 시간만 세서 시간당 수입이 높게 나올 수 있어요. '작물이 자라는 시간도 농사 시간에 넣기'를 켜면, 심은 작물이 자라는 동안 서버에 접속해 있던 시간도 더해요. 그동안 다른 활동을 했어도 농사 시간에는 들어가고, 전체 시간에는 한 번만 더해요. 접속하지 않은 시간은 빼요. 씨앗과 비료 값은 뺐어요.</dd></div>
       <div><dt>요리</dt><dd>가마솥으로 요리한 시간이에요. 재료 값은 농사와 낚시로, 그보다 더 번 돈만 요리로 적어요.</dd></div>
-      <div><dt>안 판 물건</dt><dd>가방과 집 상자에 있는 것을 상점 값으로 쳐요. 처음 얻은 사람의 수입이고, 던져서 건네주면 받은 사람의 것이 돼요. 모아 둔 것을 팔면 그만큼 마이너스로 맞춰요.</dd></div>
+      <div><dt>안 판 물건</dt><dd>가방과 집 상자에 있는 것을 상점 값으로 쳐요. 처음 얻은 사람의 수입이고, 던져서 건네주면 받은 사람의 것이 돼요. 모아 둔 것을 팔면 그만큼 마이너스로 맞춰요. 다만 안 판 물건으로 더한 적이 있는 몫까지만 빼요.</dd></div>
       <div><dt>던전</dt><dd>상자와 던전 안에서 받은 사냥 보수예요. 주운 전리품을 호탕에게 팔면 전투로 적혀요.</dd></div>
       <div><dt>기타, 보상, 주식</dt><dd>들인 시간을 재지 않아서, 고르면 돈만 더해져요. 주식은 산 값을 뺀 돈이에요.</dd></div>
       <div><dt>적지 않는 돈</dt><dd>관리자가 준 돈과 유저끼리 보낸 돈은 빼요.</dd></div>
@@ -181,6 +181,18 @@ const MAN={};for(const j in HAT){const m=[...HAT[j],'..ssssss..','..sesses..','.
 const man=j=>MAN[j]||MAN.none;
 
 // ── 계산 ──
+/** 안 판 물건으로 더한 적 없는 몫은 팔아도 빼지 않아요 (날짜 순으로 유저, 활동마다 남은 몫을 세요) */
+function settle(days){
+  const have={};
+  for(const d of Object.keys(days).sort()){
+    const today={};
+    for(const r of days[d])for(const a in r.left||{}){const k=r.name+'|'+a;(today[k]??=[]).push([r.left,a])}
+    for(const k in today){
+      const net=(have[k]||0)+today[k].reduce((s,[l,a])=>s+l[a],0);have[k]=Math.max(0,net);
+      let over=-net;for(const[l,a]of today[k])if(over>0&&l[a]<0){const back=Math.min(over,-l[a]);l[a]+=back;over-=back}
+    }
+  }
+}
 function sum(days){
   const m=new Map();
   for(const d of days)for(const r of data.days[d]||[]){
@@ -277,6 +289,7 @@ $('belt').innerHTML=SLOTS.map(([a,t])=>`<label class="slot"><input type="checkbo
 function choose(ids){on.clear();ids.forEach(a=>on.add(a));SLOTS.forEach(([a])=>$('on-'+a).checked=on.has(a));if(data?.days)draw()}
 $('belt').onchange=()=>choose(SLOTS.map(q=>q[0]).filter(a=>$('on-'+a).checked));$('every').onclick=()=>choose(SLOTS.map(q=>q[0]));$('sold').onclick=()=>choose(KEYS);$('grow').onchange=()=>{grow=$('grow').checked;if(data?.days)draw()};$('fair').onchange=()=>{fair=$('fair').checked;if(data?.days)draw()};
 function start(){
+  settle(data?.days||{});
   const all=Object.keys(data?.days||{}).sort(),has=all.length>0;$('when').hidden=$('under').hidden=$('main').hidden=!has;$('fake').hidden=!data?.sample;
   if(!has){
     $('title').textContent='아직 아무도 블록을 쌓지 않았어요';$('lead').innerHTML='서버에서 돈을 벌면 번 만큼 블록 탑이 올라가요. 탑 높이가 비슷할수록 모두 고르게 벌고 있는 거예요.<br><button type="button" class="plain" id="demo" style="margin-top:16px;background:var(--ink);color:var(--page)">예시 탑 보기</button>';
