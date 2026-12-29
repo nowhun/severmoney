@@ -86,6 +86,7 @@ h2{font-size:clamp(22px,2.8vw,31px);line-height:1.35}
 .vals{grid-column:2;display:flex;flex-wrap:wrap;gap:4px 20px;font-size:15px}.vals span{display:inline-flex;gap:6px;align-items:center}
 .vals img{width:14px;height:14px;image-rendering:pixelated}.vals em{font-style:normal;color:var(--soft)}
 .ends{display:grid;grid-template-columns:210px minmax(0,1fr);gap:28px;color:var(--soft);font-size:14px}.ends div{grid-column:2;display:flex;justify-content:space-between}
+.act{display:grid;grid-template-columns:90px minmax(0,1fr) 170px;gap:4px 20px;align-items:center;padding-block:9px}.act h3{font-size:18px}.act .bar{height:26px;background:var(--rule)}.act .bar i{display:block;height:100%;background-size:26px;image-rendering:pixelated}.act p{font-variant-numeric:tabular-nums;line-height:1.35}.act small{display:block;color:var(--soft);font-size:13px}
 .trend{background:light-dark(#edf6fc,#1d2b52)}
 svg{display:block;width:100%;height:260px;margin-top:22px}svg text{fill:var(--soft);font-size:14px}
 .wide{overflow-x:auto;margin-top:20px}table{border-collapse:collapse;width:100%;min-width:900px;font-size:15px;font-variant-numeric:tabular-nums}
@@ -97,7 +98,7 @@ dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr
 [hidden]{display:none!important}
 @media(max-width:700px){:root{--U:24px;--d:10px;--G:92px}.col{min-width:64px}.tag{font-size:13px;padding:1px 5px}.man{width:40px;height:48px}.sign .num{font-size:16px}.sign small{font-size:13px;display:block;white-space:normal;max-width:84px}.sign small span{display:none}.sign small b{display:block}.sign{padding-top:18px}.meanlabel{display:none}.sun{width:40px;height:40px;top:18px;right:5%}.cloud{display:none}h1{padding-right:44px}
 .belt{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 4px}.slot{width:auto}.belt .plain{grid-column:span 2;margin:0;height:48px}
-.lane,.ends{grid-template-columns:minmax(0,1fr)}.say,.vals,.ends div{grid-column:1}}
+.act{grid-template-columns:52px minmax(0,1fr) 118px;gap:4px 10px}.act h3{font-size:16px}.lane,.ends{grid-template-columns:minmax(0,1fr)}.say,.vals,.ends div{grid-column:1}}
 @media(prefers-reduced-motion:reduce){.tower{animation:none}}
 </style>
 </head>
@@ -123,6 +124,12 @@ dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr
     <h2>자기 직업으로 버는 게 가장 이득인가요?</h2>
     <p class="help">오른쪽에 있을수록 한 시간에 더 많이 버는 활동이에요. 노란 테두리가 그 직업의 활동이고, 이게 맨 오른쪽에 있으면 좋아요.</p>
     <div id="lanes" style="margin-top:16px"></div>
+  </section>
+  <section class="in" style="padding-top:0">
+    <h2>어떤 활동이 더 잘 벌리나요?</h2>
+    <p class="help">모든 유저의 기록을 합쳐, 활동마다 총수입을 총시간으로 나눴어요. 막대 길이가 비슷할수록 밸런스가 잘 맞는 거예요.</p>
+    <p id="actsay" style="margin-top:14px;font-weight:700"></p>
+    <div id="acts" style="margin-top:8px"></div>
   </section>
   <section class="trend"><div class="in">
     <h2>유저 사이의 차이가 줄고 있나요? <small style="font-size:15px;font-weight:700;color:var(--soft)">날마다 수익 상위 5명 기준</small></h2>
@@ -232,7 +239,7 @@ function draw(){
   $('growsay').textContent=!waited?'이 기간에는 자라는 시간을 잰 기록이 없어요':grow?'기다린 시간까지 넣은 농사 수입이에요':'지금은 심고 돌보고 거둔 시간만 세요';
   const traited=days.some(d=>(data.days[d]||[]).some(r=>Object.keys(r.boost||{}).length));
   $('fairsay').textContent=!traited?'이 기간에는 특성 효과를 잰 기록이 없어요':fair?'특성이 없었다면 벌었을 돈이에요 (어림)':'지금은 실제로 번 돈이에요';
-  lanes(rows);trend(days);table(rows);
+  lanes(rows);acts(rows);trend(days);table(rows);
   for(const b of document.querySelectorAll('[data-d]')){const k=+b.dataset.d;b.hidden=k>=all.length&&k>0;b.setAttribute('aria-pressed',$('to').value===all.at(-1)&&$('from').value===(k?all[Math.max(0,all.length-k)]:all[0]))}
 }
 function lanes(rows){
@@ -243,6 +250,12 @@ function lanes(rows){
     return`<div class="lane"><div><h3>${esc(r.name)}</h3><span class="job">${esc(JOB[r.job]||r.job)}</span></div><div class="track">${list.map(a=>`<img class="pin${own.includes(a)?' own':''}" alt="" src="${TEX[a]}" data-v="${Math.max(0,r.per[a])/max}" data-t="${esc(r.name)}, ${ACT[a]}\n시간당 ${n(r.per[a])} GY\n${time(r.sec[a])} 동안 ${n(r.val(a))} GY">`).join('')}</div>`+
     `<p class="say ${say[0]}">${say[1]}</p><div class="vals">${list.map(a=>`<span><img alt="" src="${TEX[a]}">${ACT[a]} <b>${n(r.per[a])}</b></span>`).join('')}${few.length?`<em>${few.map(a=>ACT[a]).join(', ')}: 10분이 안 돼서 뺐어요</em>`:''}</div></div>`}).join('')+`<div class="ends"><div><span>0 GY</span><span>한 시간에 ${n(max)} GY</span></div></div>`;
   for(const t of document.querySelectorAll('.track')){const w=t.clientWidth,put=[];for(const p of [...t.children].sort((a,b)=>b.classList.contains('own')-a.classList.contains('own'))){const x=Math.max(20,p.dataset.v*w),s=p.classList.contains('own')?42:28;let y=20;while(put.some(q=>Math.abs(q.x-x)<(q.s+s)/2+6&&y<q.y+q.s+6&&q.y<y+s+6)&&y<150)y+=4;put.push({x,y,s});p.style.left=x+'px';p.style.bottom=y+'px'}t.style.height=Math.max(74,...put.map(q=>q.y+q.s+8))+'px'}
+}
+function acts(rows){
+  const list=KEYS.map(a=>{let gy=0,sec=0,who=new Set();for(const r of rows)if(r.sec[a]){gy+=r.val(a);sec+=r.sec[a];who.add(r.name)}return{a,gy,sec,who:who.size,rate:sec>=ENOUGH?gy/sec*3600:null}}).sort((a,b)=>(b.rate??-Infinity)-(a.rate??-Infinity));
+  const ok=list.filter(x=>x.rate!=null),max=Math.max(1,...ok.map(x=>x.rate)),hi=ok[0],lo=ok.at(-1);
+  $('actsay').textContent=ok.length<2||lo.rate<=0?'두 가지 활동이 10분 넘게 쌓이면 비교해요.':`${josa(ACT[hi.a],'이','가')} ${ACT[lo.a]}보다 ${(hi.rate/lo.rate).toFixed(1)}배 더 벌려요.`;
+  $('acts').innerHTML=list.map(x=>`<div class="act"><h3>${ACT[x.a]}</h3><div class="bar"><i style="width:${Math.max(0,x.rate??0)/max*100}%;background-image:url(${TEX[x.a]})"></i></div><p><b>${x.rate==null?'기록 부족':n(x.rate)+' GY'}</b><small>${x.who}명, ${time(x.sec)}</small></p></div>`).join('');
 }
 function trend(days){
   const p=days.map(d=>({d,g:gap(sum([d]))})).filter(x=>x.g!=null),box=$('trend');
